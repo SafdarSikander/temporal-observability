@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import { Connection, Client } from '@temporalio/client';
+import { nanoid } from 'nanoid'
 import { jsonPlaceholderWorkflow } from './workflows';
 
 const app = express();
@@ -36,7 +37,7 @@ app.post('/api/workflow', async (req: Request, res: Response) => {
 
     const handle = await temporalClient.workflow.start(jsonPlaceholderWorkflow, {
       taskQueue: 'json-placeholder-queue',
-      workflowId: `json-placeholder-${Date.now()}`,
+      workflowId: `json-placeholder-${nanoid()}`,
       args: [postId, albumId],
     });
 
