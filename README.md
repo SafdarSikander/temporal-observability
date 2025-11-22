@@ -139,15 +139,21 @@ The dashboard includes:
 - HTTP status code distribution
 - Active workflow and activity counts
 
-### Jaeger Tracing
+### Tempo Tracing
 
-Access Jaeger UI at: http://localhost:16686
+View distributed traces in Grafana:
+1. Go to http://localhost:3001
+2. Click on **Explore** (compass icon in left sidebar)
+3. Select **Tempo** as the data source
+4. Use queries like: `{ service.name="temporal-observability" }`
 
 View distributed traces across:
 - HTTP requests
 - Temporal workflow executions
 - Temporal activity executions
 - External API calls (JSONPlaceholder)
+
+**Note:** Jaeger v1 has reached end-of-life. This project uses Grafana Tempo, which is the recommended replacement. Traces can be viewed directly in Grafana's Explore feature.
 
 ### Prometheus Metrics
 
@@ -161,8 +167,8 @@ Query metrics using PromQL:
 ### OpenTelemetry Configuration
 
 The application is instrumented with OpenTelemetry:
-- **Traces** are exported to Jaeger via OTLP
-- **Metrics** are exported to Prometheus via OTLP
+- **Traces** are exported to Tempo (via OTEL Collector) using OTLP
+- **Metrics** are exported to Prometheus (via OTEL Collector) using OTLP
 - **Auto-instrumentation** for HTTP, Express, and Axios
 - **Custom instrumentation** for Temporal workflows and activities
 

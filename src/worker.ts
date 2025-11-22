@@ -1,8 +1,13 @@
 // Initialize OpenTelemetry instrumentation first
 import './instrumentation';
+import './runtime-metrics';
 
 import { NativeConnection, Worker } from '@temporalio/worker';
 import * as activities from './activities';
+import {
+  OpenTelemetryActivityInboundInterceptor,
+  OpenTelemetryActivityOutboundInterceptor
+} from './temporal-otel-setup';
 
 async function run() {
   const connection = await NativeConnection.connect({
@@ -15,6 +20,17 @@ async function run() {
     taskQueue: 'json-placeholder-queue',
     workflowsPath: require.resolve('./workflows'),
     activities,
+    interceptors: {
+      activity: [
+        (ctx) => ({
+          inbound: new OpenTelemetryActivityInboundInterceptor(ctx),
+          outbound: new OpenTelemetryActivityOutboundInterceptor(ctx),
+        }),
+      ],
+      workflowModules: [
+        require.resolve('@temporalio/interceptors-opentelemetry/lib/workflow'),
+      ],
+    },
   });
 
   console.log('Worker started, listening for tasks...');
