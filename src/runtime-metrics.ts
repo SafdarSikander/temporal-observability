@@ -1,14 +1,24 @@
 // Configure Temporal Runtime metrics to export via OpenTelemetry
-// This should be imported before creating any Temporal clients or workers
+// This must be called BEFORE creating any Temporal clients or workers
 import { Runtime } from '@temporalio/worker';
 
-// Configure metrics export via OpenTelemetry
-// Metrics will be exported to the OTEL_EXPORTER_OTLP_ENDPOINT
 const otlpEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'http://localhost:4318';
 
-// Note: Temporal SDK metrics are configured via environment variables or Runtime options
-// The SDK will automatically export metrics if OTEL_EXPORTER_OTLP_ENDPOINT is set
-// For more control, you can configure Runtime.metricsOptions
+// Configure Temporal Runtime to export metrics via OpenTelemetry Collector
+// This configures the native Core SDK to send metrics to the OTEL collector
+Runtime.install({
+  telemetryOptions: {
+    metrics: {
+      otel: {
+        url: otlpEndpoint,
+        http: true, // Use OTLP/HTTP instead of OTLP/gRPC
+        metricsExportInterval: '10s', // Export every 10 seconds
+      },
+      metricPrefix: 'temporal_', // Prefix for all metrics
+      attachServiceName: true, // Add service_name to all metrics
+    },
+  },
+});
 
-console.log(`Temporal metrics will be exported to: ${otlpEndpoint}`);
+console.log(`Temporal runtime metrics configured to export to: ${otlpEndpoint}`);
 

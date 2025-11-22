@@ -1,5 +1,6 @@
 // Initialize OpenTelemetry instrumentation first
 import './instrumentation';
+// Configure Temporal Runtime metrics - MUST be before any Temporal imports
 import './runtime-metrics';
 
 import { NativeConnection, Worker } from '@temporalio/worker';

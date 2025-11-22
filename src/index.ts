@@ -1,11 +1,13 @@
 // Initialize OpenTelemetry instrumentation first
 import './instrumentation';
+// Configure Temporal Runtime metrics - MUST be before any Temporal imports
+import './runtime-metrics';
 
 import express, { Request, Response } from 'express';
 import { Connection, Client } from '@temporalio/client';
 import { nanoid } from 'nanoid';
 import { jsonPlaceholderWorkflow } from './workflows';
-import { otelClientInterceptor } from './temporal-otel-setup';
+import { OpenTelemetryWorkflowClientInterceptor } from './temporal-otel-setup';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -23,7 +25,7 @@ async function initializeTemporalClient() {
     connection,
     namespace: 'default',
     interceptors: {
-      workflow: [otelClientInterceptor],
+      workflow: [new OpenTelemetryWorkflowClientInterceptor()],
     },
   });
 
