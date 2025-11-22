@@ -100,3 +100,4 @@ All Temporal Core SDK metrics with `temporal_` prefix:
 The metrics are now being exported from the **native Core SDK** (Rust) directly to the OpenTelemetry Collector, which then forwards them to Prometheus.
 
 
+
