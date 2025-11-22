@@ -1,3 +1,6 @@
+// Initialize OpenTelemetry instrumentation first
+import './instrumentation';
+
 import { NativeConnection, Worker } from '@temporalio/worker';
 import * as activities from './activities';
 

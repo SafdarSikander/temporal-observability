@@ -1,7 +1,11 @@
+// Initialize OpenTelemetry instrumentation first
+import './instrumentation';
+
 import express, { Request, Response } from 'express';
 import { Connection, Client } from '@temporalio/client';
-import { nanoid } from 'nanoid'
+import { nanoid } from 'nanoid';
 import { jsonPlaceholderWorkflow } from './workflows';
+import { instrumentTemporalClient } from './temporal-instrumentation';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -28,16 +32,22 @@ app.get('/health', (req: Request, res: Response) => {
 });
 
 app.post('/api/workflow', async (req: Request, res: Response) => {
+  const { span, end } = instrumentTemporalClient('startWorkflow');
   try {
     if (!temporalClient) {
+      end('error', new Error('Temporal client not initialized'));
       return res.status(503).json({ error: 'Temporal client not initialized' });
     }
 
     const { postId = 1, albumId = 1 } = req.body;
 
+    const workflowId = `json-placeholder-${nanoid()}`;
+    span.setAttribute('temporal.workflow.id', workflowId);
+    span.setAttribute('temporal.workflow.name', 'jsonPlaceholderWorkflow');
+
     const handle = await temporalClient.workflow.start(jsonPlaceholderWorkflow, {
       taskQueue: 'json-placeholder-queue',
-      workflowId: `json-placeholder-${nanoid()}`,
+      workflowId,
       args: [postId, albumId],
     });
 
@@ -45,12 +55,14 @@ app.post('/api/workflow', async (req: Request, res: Response) => {
 
     const result = await handle.result();
 
+    end('success');
     res.json({
       workflowId: handle.workflowId,
       result,
     });
   } catch (error: any) {
     console.error('Error starting workflow:', error);
+    end('error', error);
     res.status(500).json({
       error: 'Failed to start workflow',
       message: error.message,
@@ -59,22 +71,26 @@ app.post('/api/workflow', async (req: Request, res: Response) => {
 });
 
 app.get('/api/workflow/:workflowId', async (req: Request, res: Response) => {
+  const { workflowId } = req.params;
+  const { span, end } = instrumentTemporalClient('getWorkflowResult', workflowId);
   try {
     if (!temporalClient) {
+      end('error', new Error('Temporal client not initialized'));
       return res.status(503).json({ error: 'Temporal client not initialized' });
     }
 
-    const { workflowId } = req.params;
     const handle = temporalClient.workflow.getHandle(workflowId);
 
     const result = await handle.result();
 
+    end('success');
     res.json({
       workflowId,
       result,
     });
   } catch (error: any) {
     console.error('Error fetching workflow result:', error);
+    end('error', error);
     res.status(500).json({
       error: 'Failed to fetch workflow result',
       message: error.message,

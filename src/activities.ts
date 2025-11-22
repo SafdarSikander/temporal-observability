@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { instrumentTemporalActivity } from './temporal-instrumentation';
 
 const JSON_PLACEHOLDER_BASE_URL = 'https://jsonplaceholder.typicode.com';
 
@@ -40,30 +41,58 @@ export interface WorkflowResult {
 }
 
 export async function fetchPost(postId: number): Promise<Post> {
-  const response = await axios.get<Post>(
-    `${JSON_PLACEHOLDER_BASE_URL}/posts/${postId}`
-  );
-  return response.data;
+  const { span, end } = instrumentTemporalActivity('fetchPost');
+  try {
+    const response = await axios.get<Post>(
+      `${JSON_PLACEHOLDER_BASE_URL}/posts/${postId}`
+    );
+    end('success');
+    return response.data;
+  } catch (error: any) {
+    end('error', error);
+    throw error;
+  }
 }
 
 export async function fetchUser(userId: number): Promise<User> {
-  const response = await axios.get<User>(
-    `${JSON_PLACEHOLDER_BASE_URL}/users/${userId}`
-  );
-  return response.data;
+  const { span, end } = instrumentTemporalActivity('fetchUser');
+  try {
+    const response = await axios.get<User>(
+      `${JSON_PLACEHOLDER_BASE_URL}/users/${userId}`
+    );
+    end('success');
+    return response.data;
+  } catch (error: any) {
+    end('error', error);
+    throw error;
+  }
 }
 
 export async function fetchComments(postId: number): Promise<Comment[]> {
-  const response = await axios.get<Comment[]>(
-    `${JSON_PLACEHOLDER_BASE_URL}/comments?postId=${postId}`
-  );
-  return response.data;
+  const { span, end } = instrumentTemporalActivity('fetchComments');
+  try {
+    const response = await axios.get<Comment[]>(
+      `${JSON_PLACEHOLDER_BASE_URL}/comments?postId=${postId}`
+    );
+    end('success');
+    return response.data;
+  } catch (error: any) {
+    end('error', error);
+    throw error;
+  }
 }
 
 export async function fetchAlbum(albumId: number): Promise<Album> {
-  const response = await axios.get<Album>(
-    `${JSON_PLACEHOLDER_BASE_URL}/albums/${albumId}`
-  );
-  return response.data;
+  const { span, end } = instrumentTemporalActivity('fetchAlbum');
+  try {
+    const response = await axios.get<Album>(
+      `${JSON_PLACEHOLDER_BASE_URL}/albums/${albumId}`
+    );
+    end('success');
+    return response.data;
+  } catch (error: any) {
+    end('error', error);
+    throw error;
+  }
 }
 

@@ -11,6 +11,12 @@ A Temporal workflow application that orchestrates multiple API calls to JSONPlac
   - Fetch comments for the post
   - Fetch an album
 - Docker Compose setup for Temporal server
+- **OpenTelemetry observability** with:
+  - Distributed tracing for workflows, activities, and HTTP requests
+  - Metrics collection and export
+  - Grafana dashboards for visualization
+  - Jaeger for trace visualization
+  - Prometheus for metrics storage
 - TypeScript support
 
 ## Prerequisites
@@ -35,6 +41,10 @@ This will start:
 - Temporal server (port 7233)
 - PostgreSQL database (port 5432)
 - Temporal UI (port 8080)
+- **OpenTelemetry Collector** (ports 4317, 4318, 8888, 8889)
+- **Prometheus** (port 9090)
+- **Grafana** (port 3001)
+- **Jaeger** (port 16686)
 
 3. Build the TypeScript project:
 ```bash
@@ -107,22 +117,79 @@ curl -X POST http://localhost:3000/api/workflow \
 curl http://localhost:3000/api/workflow/json-placeholder-1234567890
 ```
 
-## Temporal UI
+## Observability & Monitoring
+
+### Temporal UI
 
 Access the Temporal UI at: http://localhost:8080
 
 You can view workflow executions, their status, and history in the UI.
+
+### Grafana Dashboards
+
+Access Grafana at: http://localhost:3001
+- **Username:** `admin`
+- **Password:** `admin`
+
+The dashboard includes:
+- Workflow execution rates and latency (P50, P95, P99)
+- Activity execution rates and latency
+- HTTP request rates and latency
+- OpenTelemetry span and trace rates
+- HTTP status code distribution
+- Active workflow and activity counts
+
+### Jaeger Tracing
+
+Access Jaeger UI at: http://localhost:16686
+
+View distributed traces across:
+- HTTP requests
+- Temporal workflow executions
+- Temporal activity executions
+- External API calls (JSONPlaceholder)
+
+### Prometheus Metrics
+
+Access Prometheus at: http://localhost:9090
+
+Query metrics using PromQL:
+- `rate(temporal_client_workflow_start_total[5m])` - Workflow start rate
+- `histogram_quantile(0.95, rate(temporal_workflow_duration_seconds_bucket[5m]))` - P95 workflow latency
+- `rate(http_server_request_duration_seconds_count[5m])` - HTTP request rate
+
+### OpenTelemetry Configuration
+
+The application is instrumented with OpenTelemetry:
+- **Traces** are exported to Jaeger via OTLP
+- **Metrics** are exported to Prometheus via OTLP
+- **Auto-instrumentation** for HTTP, Express, and Axios
+- **Custom instrumentation** for Temporal workflows and activities
+
+Environment variables:
+- `OTEL_EXPORTER_OTLP_ENDPOINT` - OTLP endpoint (default: http://localhost:4318)
+- `SERVICE_NAME` - Service name for traces (default: temporal-observability)
+- `OTEL_SDK_DISABLED` - Set to `true` to disable OpenTelemetry
 
 ## Project Structure
 
 ```
 .
 ├── src/
-│   ├── activities.ts    # Activity functions for API calls
-│   ├── workflows.ts     # Temporal workflow definitions
-│   ├── worker.ts         # Temporal worker
-│   └── index.ts          # Express server
-├── docker-compose.yml    # Docker Compose configuration
+│   ├── activities.ts              # Activity functions for API calls
+│   ├── workflows.ts               # Temporal workflow definitions
+│   ├── worker.ts                   # Temporal worker
+│   ├── index.ts                    # Express server
+│   ├── instrumentation.ts          # OpenTelemetry setup
+│   └── temporal-instrumentation.ts # Temporal-specific instrumentation
+├── grafana/
+│   ├── provisioning/
+│   │   ├── datasources/           # Prometheus datasource config
+│   │   └── dashboards/            # Dashboard provisioning
+│   └── dashboards/                # Grafana dashboard JSON files
+├── docker-compose.yml              # Docker Compose configuration
+├── otel-collector-config.yaml      # OpenTelemetry Collector config
+├── prometheus-config.yaml          # Prometheus configuration
 ├── package.json
 ├── tsconfig.json
 └── README.md
@@ -130,8 +197,14 @@ You can view workflow executions, their status, and history in the UI.
 
 ## Environment Variables
 
+### Application
 - `PORT` - Express server port (default: 3000)
 - `TEMPORAL_ADDRESS` - Temporal server address (default: localhost:7233)
+
+### OpenTelemetry
+- `OTEL_EXPORTER_OTLP_ENDPOINT` - OTLP endpoint (default: http://localhost:4318)
+- `SERVICE_NAME` - Service name for traces (default: temporal-observability)
+- `OTEL_SDK_DISABLED` - Set to `true` to disable OpenTelemetry (default: false)
 
 ## Stopping the Services
 
