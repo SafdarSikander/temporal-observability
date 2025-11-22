@@ -1,6 +1,10 @@
-import { proxyActivities } from '@temporalio/workflow';
+import { proxyActivities, WorkflowInterceptorsFactory } from '@temporalio/workflow';
 import type * as activities from './activities';
-
+import {
+  OpenTelemetryInboundInterceptor,
+  OpenTelemetryOutboundInterceptor,
+  OpenTelemetryInternalsInterceptor,
+} from '@temporalio/interceptors-opentelemetry/lib/workflow';
 const { fetchPost, fetchUser, fetchComments, fetchAlbum } = proxyActivities<typeof activities>({
   startToCloseTimeout: '30s',
   retry: {
@@ -32,3 +36,10 @@ export async function jsonPlaceholderWorkflow(
   };
 }
 
+
+// Export the interceptors
+export const interceptors: WorkflowInterceptorsFactory = () => ({
+  inbound: [new OpenTelemetryInboundInterceptor()],
+  outbound: [new OpenTelemetryOutboundInterceptor()],
+  internals: [new OpenTelemetryInternalsInterceptor()],
+});

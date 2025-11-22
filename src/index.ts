@@ -1,7 +1,11 @@
+// Initialize OpenTelemetry instrumentation first
+import './instrumentation';
+
 import express, { Request, Response } from 'express';
 import { Connection, Client } from '@temporalio/client';
-import { nanoid } from 'nanoid'
+import { nanoid } from 'nanoid';
 import { jsonPlaceholderWorkflow } from './workflows';
+import { OpenTelemetryWorkflowClientInterceptor } from '@temporalio/interceptors-opentelemetry';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,6 +22,9 @@ async function initializeTemporalClient() {
   temporalClient = new Client({
     connection,
     namespace: 'default',
+    interceptors: {
+      workflow: [new OpenTelemetryWorkflowClientInterceptor()],
+    },
   });
 
   console.log('Connected to Temporal server');
@@ -35,9 +42,11 @@ app.post('/api/workflow', async (req: Request, res: Response) => {
 
     const { postId = 1, albumId = 1 } = req.body;
 
+    const workflowId = `json-placeholder-${nanoid()}`;
+
     const handle = await temporalClient.workflow.start(jsonPlaceholderWorkflow, {
       taskQueue: 'json-placeholder-queue',
-      workflowId: `json-placeholder-${nanoid()}`,
+      workflowId,
       args: [postId, albumId],
     });
 
@@ -59,12 +68,12 @@ app.post('/api/workflow', async (req: Request, res: Response) => {
 });
 
 app.get('/api/workflow/:workflowId', async (req: Request, res: Response) => {
+  const { workflowId } = req.params;
   try {
     if (!temporalClient) {
       return res.status(503).json({ error: 'Temporal client not initialized' });
     }
 
-    const { workflowId } = req.params;
     const handle = temporalClient.workflow.getHandle(workflowId);
 
     const result = await handle.result();
