@@ -66,10 +66,24 @@ services:
     networks:
       - temporal-network
     depends_on:
-      - jaeger
-      - zipkin
+      - tempo
 
-  # Jaeger - Distributed tracing backend
+  # Tempo - Grafana's distributed tracing backend
+  tempo:
+    image: grafana/tempo:latest
+    container_name: tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo-config.yaml:/etc/tempo.yaml
+      - tempo-data:/tmp/tempo
+    ports:
+      - "3200:3200"   # Tempo HTTP
+      - "4317"        # OTLP gRPC (internal)
+      - "4318"        # OTLP HTTP (internal)
+    networks:
+      - temporal-network
+
+  # Jaeger - Alternative distributed tracing backend (optional, can be removed)
   jaeger:
     image: jaegertracing/all-in-one:latest
     container_name: jaeger
@@ -81,8 +95,10 @@ services:
       - COLLECTOR_OTLP_ENABLED=true
     networks:
       - temporal-network
+    profiles:
+      - optional  # Only start with: docker-compose --profile optional up
 
-  # Zipkin - Distributed tracing backend
+  # Zipkin - Alternative distributed tracing backend (optional, can be removed)
   zipkin:
     image: openzipkin/zipkin:latest
     container_name: zipkin
@@ -90,6 +106,8 @@ services:
       - "9411:9411"   # Zipkin UI and API
     networks:
       - temporal-network
+    profiles:
+      - optional  # Only start with: docker-compose --profile optional up
 
   # Prometheus - Metrics collection and storage
   prometheus:
@@ -110,10 +128,32 @@ services:
     depends_on:
       - otel-collector
 
+  # Grafana - Observability dashboards and visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3001:3000"   # Grafana UI (mapped to 3001 to avoid conflict with your API on 3000)
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=http://localhost:3001
+      - GF_FEATURE_TOGGLES_ENABLE=traceqlEditor
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - temporal-network
+    depends_on:
+      - prometheus
+      - tempo
+
 volumes:
   temporal-data:
   postgres-data:
   prometheus-data:
+  grafana-data:
+  tempo-data:
 
 networks:
   temporal-network:

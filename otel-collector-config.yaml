@@ -20,9 +20,9 @@ extensions:
     endpoint: :55679
 
 exporters:
-  # A PUSH exporter supporting 'traces'
-  otlp/jaeger:
-    endpoint: jaeger:4317
+  # A PUSH exporter for traces to Tempo using OTLP
+  otlp/tempo:
+    endpoint: tempo:4317
     tls:
       insecure: true
 
@@ -31,13 +31,19 @@ exporters:
   prometheus:
     endpoint: '0.0.0.0:9090'
 
-  # A PUSH exporter supporting 'traces'
-  zipkin:
-    endpoint: http://zipkin:9411/api/v2/spans
+  # Optional: Keep Jaeger exporter (only active if using --profile optional)
+  # otlp/jaeger:
+  #   endpoint: jaeger:4317
+  #   tls:
+  #     insecure: true
 
-  # Logging exporter for debugging (optional)
-  logging:
-    loglevel: info
+  # Optional: Keep Zipkin exporter (only active if using --profile optional)
+  # zipkin:
+  #   endpoint: http://zipkin:9411/api/v2/spans
+
+  # Debug exporter for troubleshooting (optional)
+  debug:
+    verbosity: detailed
     sampling_initial: 5
     sampling_thereafter: 200
 
@@ -48,9 +54,9 @@ service:
     metrics:
       receivers: [otlp]
       processors: [batch]
-      exporters: [prometheus, logging]
+      exporters: [prometheus, debug]
 
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlp/jaeger, zipkin, logging]
+      exporters: [otlp/tempo, debug]
