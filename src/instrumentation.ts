@@ -13,7 +13,7 @@ import { OTLPMetricExporter as OTLPMetricExporterHttp } from '@opentelemetry/exp
 import { PrometheusExporter } from '@opentelemetry/exporter-prometheus';
 import { MetricReader, PeriodicExportingMetricReader, ConsoleMetricExporter } from '@opentelemetry/sdk-metrics';
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
-import { resourceFromAttributes } from '@opentelemetry/resources';
+import { Resource } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
@@ -111,9 +111,9 @@ function setupMetricReader(): MetricReader | undefined {
     });
 }
 
-export const resource = resourceFromAttributes({
+export const resource = new Resource({
     [ATTR_SERVICE_NAME]: 'interceptors-sample',
-});
+  });
 
 export const traceExporter = setupTraceExporter();
 const metricReader = setupMetricReader();
