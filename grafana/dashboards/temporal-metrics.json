@@ -160,20 +160,20 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "blue",
                 "value": null
               },
               {
-                "color": "yellow",
-                "value": 0.9
+                "color": "green",
+                "value": 100
               },
               {
-                "color": "red",
-                "value": 0.95
+                "color": "yellow",
+                "value": 1000
               }
             ]
           },
-          "unit": "percentunit"
+          "unit": "short"
         },
         "overrides": []
       },
@@ -201,11 +201,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(temporal_workflow_completed_total[5m])",
+          "expr": "sum(temporal_workflow_completed_total)",
           "refId": "A"
         }
       ],
-      "title": "Workflow Success Rate",
+      "title": "Total Workflows Completed",
       "type": "gauge"
     },
     {
